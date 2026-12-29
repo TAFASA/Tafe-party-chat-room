@@ -1,10 +1,4 @@
-name: Build Flutter APK
-on: [push, workflow_dispatch]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+   - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
@@ -14,10 +8,12 @@ jobs:
           channel: 'stable'
       - run: rm -rf android pubspec.lock && flutter create --platforms=android .
       - run: flutter pub add zego_uikit_prebuilt_live_audio_room
-      - run: flutter pub get      
+      - run: flutter pub get
       - name: Fix jcenter() in zego_zim
         run: sed -i 's/jcenter()/mavenCentral()/g' ~/.pub-cache/hosted/pub.dev/zego_zim-*/android/build.gradle
-       - run: flutter build apk --release
+      - name: Set compileSdk to 37
+        run: sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/g' android/app/build.gradle.kts
+      - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
           name: app-release
