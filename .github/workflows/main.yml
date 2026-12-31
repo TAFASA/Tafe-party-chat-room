@@ -37,8 +37,11 @@ jobs:
             cp google-services.json android/app/
           fi
 
-      - name: Fix Dependency Compatibility
-        run: flutter pub add permission_handler:11.3.1
+      - name: Fix Permission Handler SDK 35
+        run: |
+          echo "" >> pubspec.yaml
+          echo "dependency_overrides:" >> pubspec.yaml
+          echo "  permission_handler_android: 12.0.12" >> pubspec.yaml
 
       - name: Get Packages and Build APK
         run: |
