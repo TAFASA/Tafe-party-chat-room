@@ -17,7 +17,7 @@ jobs:
           channel: 'stable'
 
       - name: Create Android Project
-        run: flutter create . --platforms=android
+        run: flutter create . --platforms=android --project-name party_earn_app
 
       - name: Configure Gradle
         run: |
