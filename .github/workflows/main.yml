@@ -24,24 +24,31 @@ jobs:
       - name: Create Android Project
         run: flutter create . --platforms=android --project-name party_earn_app
 
-      - name: Configure Gradle
+      - name: Force CompileSdk 35 Everywhere
         run: |
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/g' android/app/build.gradle.kts || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/g' android/app/build.gradle || true
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 35/g' android/app/build.gradle.kts || true
           sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 35/g' android/app/build.gradle || true
+          if [ -f android/build.gradle.kts ]; then
+            cat << 'EOF' >> android/build.gradle.kts
+          subprojects {
+              afterEvaluate {
+                  if (project.hasProperty("android")) {
+                      extensions.configure<com.android.build.gradle.BaseExtension>("android") {
+                          compileSdkVersion(35)
+                      }
+                  }
+              }
+          }
+          EOF
+          fi
 
       - name: Copy Firebase Config
         run: |
           if [ -f google-services.json ]; then
             cp google-services.json android/app/
           fi
-
-      - name: Fix Permission Handler SDK 35
-        run: |
-          echo "" >> pubspec.yaml
-          echo "dependency_overrides:" >> pubspec.yaml
-          echo "  permission_handler_android: 12.0.12" >> pubspec.yaml
 
       - name: Get Packages and Build APK
         run: |
