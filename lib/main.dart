@@ -1,59 +1,40 @@
-// Flutter imports:
-import 'package:flutter/material.dart';
+name: Build Party Earn APK
 
-// Package imports:
-import 'package:zego_uikit/zego_uikit.dart';
-import 'package:zego_uikit_prebuilt_live_audio_room/zego_uikit_prebuilt_live_audio_room.dart';
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
 
-// Project imports:
-import 'home_page.dart';
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
 
-  final navigatorKey = GlobalKey<NavigatorState>();
-  ZegoUIKit().initLog().then((value) {
-    runApp(MyApp(
-      navigatorKey: navigatorKey,
-    ));
-  });
-}
+      - name: Create Android Project & Configure
+        run: |
+          flutter create . --platforms=android
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/g' android/app/build.gradle.kts || sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/g' android/app/build.gradle
+          sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/g' android/app/build.gradle.kts || sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 37/g' android/app/build.gradle
 
-class MyApp extends StatefulWidget {
-  final GlobalKey<NavigatorState> navigatorKey;
+      - name: Copy Firebase Config
+        run: |
+          if [ -f google-services.json ]; then
+            cp google-services.json android/app/
+          fi
 
-  const MyApp({
-    required this.navigatorKey,
-    Key? key,
-  }) : super(key: key);
+      - name: Get Packages & Build APK
+        run: |
+          flutter pub get
+          flutter build apk --release
 
-  @override
-  State<StatefulWidget> createState() => MyAppState();
-}
-
-class MyAppState extends State<MyApp> {
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      home: ZegoUIKitPrebuiltLiveAudioRoomMiniPopScope(
-        child: HomePage(),
-      ),
-      navigatorKey: widget.navigatorKey,
-      builder: (BuildContext context, Widget? child) {
-        return Stack(
-          children: [
-            child!,
-
-            /// support minimizing
-            ZegoUIKitPrebuiltLiveAudioRoomMiniOverlayPage(
-              contextQuery: () {
-                return widget.navigatorKey.currentState!.context;
-              },
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Party-Earn-App
+          path: build/app/outputs/flutter-apk/app-release.apk
